@@ -29,6 +29,17 @@ final class ProfileTest extends TestCase
 {
 
     /**
+     * It's on every hook it needs.
+     */
+    public function testAddHooks(): void
+    {
+        $this->assertAddsHooks(new Profile(), [
+            'edit_user_profile',
+            'edit_user_profile_update',
+        ]);
+    }
+
+    /**
      * The field says whether the account is disabled, and why.
      */
     public function testRender(): void

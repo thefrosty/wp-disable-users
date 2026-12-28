@@ -42,6 +42,22 @@ final class UsersTableTest extends TestCase
     }
 
     /**
+     * It's on every hook it needs.
+     */
+    public function testAddHooks(): void
+    {
+        $this->assertAddsHooks(new UsersTable(), [
+            'admin_notices',
+            'bulk_actions-users',
+            'handle_bulk_actions-users',
+            'manage_users_columns',
+            'manage_users_custom_column',
+            'users_list_table_query_args',
+            'views_users',
+        ]);
+    }
+
+    /**
      * The column says when and why, as far as that's known.
      */
     public function testColumn(): void

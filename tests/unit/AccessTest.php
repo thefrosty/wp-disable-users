@@ -51,6 +51,19 @@ final class AccessTest extends TestCase
     }
 
     /**
+     * It's on every hook it needs.
+     */
+    public function testAddHooks(): void
+    {
+        $this->assertAddsHooks(new Access(), [
+            'allow_password_reset',
+            'authenticate',
+            'determine_current_user',
+            'wp_is_application_passwords_available_for_user',
+        ]);
+    }
+
+    /**
      * A disabled account can't log in with its username or its email address.
      */
     public function testAuthenticate(): void

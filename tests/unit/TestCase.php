@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace TheFrosty\Tests\WpDisableUsers;
 
+use TheFrosty\WpUtilities\Plugin\AbstractHookProvider;
+use function array_map;
 use function array_merge;
+use function has_filter;
+use function remove_all_filters;
 use function wp_set_current_user;
 
 /**
@@ -41,6 +45,21 @@ class TestCase extends \WP_UnitTestCase
      */
     protected function checkRequirements(): void
     {
+    }
+
+    /**
+     * Assert that a class adds something to each of its hooks, and not only the plugin's own copy of it, which the
+     * bootstrap makes. WordPress' test case puts the hooks back.
+     * @param AbstractHookProvider $provider
+     * @param string[] $hooks
+     */
+    protected function assertAddsHooks(AbstractHookProvider $provider, array $hooks): void
+    {
+        array_map(remove_all_filters(...), $hooks);
+        $provider->addHooks();
+        foreach ($hooks as $hook) {
+            $this->assertTrue(has_filter($hook), $hook);
+        }
     }
 
     /**
