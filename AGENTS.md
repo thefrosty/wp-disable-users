@@ -61,6 +61,6 @@ PHPUnit needs a MySQL or MariaDB database. `tests/wp-tests-config.php` reads `WO
    `release/1.2.3`: merging it makes the tag too.
 
 `.github/workflows/publish.yml` then publishes the GitHub release with GitHub's notes, and updates the download on the
-store when the repository has the `EDD_DOWNLOAD_ID` variable (and the `EDD_STORE_USER` and
-`EDD_STORE_APPLICATION_PASSWORD` secrets). It fails when the tag isn't the version in the plugin's header. A version with
-letters, such as `1.2.3-RC1`, is a pre-release, which the store doesn't get. Packagist picks up the tag; there's no ZIP.
+store (with the `EDD_STORE_USER` and `EDD_STORE_APPLICATION_PASSWORD` secrets). It fails when the tag isn't the version in
+the plugin's header. A version with letters, such as `1.2.3-RC1`, is a pre-release, which the store doesn't get. Packagist
+picks up the tag; there's no ZIP.
