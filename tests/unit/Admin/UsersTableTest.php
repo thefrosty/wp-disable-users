@@ -15,6 +15,7 @@ use WPDieException;
 use function apply_filters;
 use function array_map;
 use function get_echo;
+use function preg_match;
 use function set_current_screen;
 use function update_user_meta;
 use function wp_create_nonce;
@@ -52,6 +53,7 @@ final class UsersTableTest extends TestCase
             'handle_bulk_actions-users',
             'manage_users_columns',
             'manage_users_custom_column',
+            'restrict_manage_users',
             'users_list_table_query_args',
             'views_users',
         ]);
@@ -107,7 +109,7 @@ final class UsersTableTest extends TestCase
         $administrator = $this->logInAsAdministrator();
         $this->assertArrayHasKey(UsersTable::ACTION_DISABLE, apply_filters('bulk_actions-users', []));
         $user_ids = [$this->createUser(), $this->createUser(), $administrator];
-        $_REQUEST['_wpnonce'] = wp_create_nonce('bulk-users');
+        $this->sendNonce();
 
         $location = $this->handle(UsersTable::ACTION_DISABLE, $user_ids);
         $this->assertStringContainsString(UsersTable::QUERY_CHANGED . '=2', $location);
@@ -127,6 +129,22 @@ final class UsersTableTest extends TestCase
     }
 
     /**
+     * A browser can keep to itself where it came from. WordPress has no address to go back to then.
+     */
+    public function testBulkActionWithoutReferrer(): void
+    {
+        $this->logInAsAdministrator();
+        $this->sendNonce();
+        $location = apply_filters(
+            'handle_bulk_actions-users',
+            false,
+            UsersTable::ACTION_DISABLE,
+            [$this->createUser()]
+        );
+        $this->assertStringContainsString('users.php?' . UsersTable::QUERY_CHANGED . '=1', $location);
+    }
+
+    /**
      * Bulk actions need a nonce, and permission to edit each user.
      */
     public function testBulkActionsAreRefused(): void
@@ -134,14 +152,31 @@ final class UsersTableTest extends TestCase
         $user_id = $this->createUser();
         wp_set_current_user($this->createUser(['role' => 'editor']));
         $this->assertSame([], apply_filters('bulk_actions-users', []));
-        $_REQUEST['_wpnonce'] = wp_create_nonce('bulk-users');
+        $this->assertSame('', get_echo('do_action', ['restrict_manage_users', 'top']));
+        $_REQUEST[UsersTable::FIELD_NONCE] = wp_create_nonce(UsersTable::NONCE_ACTION);
         $this->handle(UsersTable::ACTION_DISABLE, [$user_id]);
         $this->assertFalse(DisabledUsers::isDisabled($user_id));
 
         $this->logInAsAdministrator();
-        $_REQUEST = [];
+        // Only WordPress' own nonce, which the Users page removes.
+        $_REQUEST = ['_wpnonce' => wp_create_nonce('bulk-users')];
         $this->expectException(WPDieException::class);
         $this->handle(UsersTable::ACTION_DISABLE, [$user_id]);
+    }
+
+    /**
+     * Take the nonce from the form, and send it like a browser does.
+     */
+    private function sendNonce(): void
+    {
+        $this->assertSame('', get_echo('do_action', ['restrict_manage_users', 'bottom']));
+        $form = get_echo('do_action', ['restrict_manage_users', 'top']);
+        $this->assertSame(
+            1,
+            preg_match('/name="' . UsersTable::FIELD_NONCE . '" value="(\w+)"/', $form, $matches),
+            $form
+        );
+        $_REQUEST[UsersTable::FIELD_NONCE] = $matches[1];
     }
 
     private function getColumn(int $user_id): string

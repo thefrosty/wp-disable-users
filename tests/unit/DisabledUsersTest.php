@@ -10,6 +10,7 @@ use TheFrosty\WpDisableUsers\Access;
 use TheFrosty\WpDisableUsers\DisabledUsers;
 use WP_Session_Tokens;
 use function add_action;
+use function add_filter;
 use function get_user_meta;
 use function time;
 use function update_user_meta;
@@ -48,6 +49,26 @@ final class DisabledUsersTest extends TestCase
         $this->assertFalse(DisabledUsers::disable($user_id, 'Something else'));
         $this->assertSame('Spam', DisabledUsers::getReason($user_id));
         $this->assertSame([[$user_id, 'Spam']], $calls);
+    }
+
+    /**
+     * Other code can protect an account.
+     */
+    public function testCanDisable(): void
+    {
+        $protected = $this->createUser();
+        $another = $this->createUser();
+        add_filter(
+            DisabledUsers::FILTER_CAN_DISABLE,
+            static fn(bool $can_disable, int $user_id): bool => $can_disable && $user_id !== $protected,
+            10,
+            2
+        );
+
+        $this->assertFalse(DisabledUsers::canDisable($protected));
+        $this->assertFalse(DisabledUsers::disable($protected));
+        $this->assertFalse(DisabledUsers::isDisabled($protected));
+        $this->assertTrue(DisabledUsers::disable($another));
     }
 
     /**

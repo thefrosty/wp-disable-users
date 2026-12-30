@@ -56,11 +56,12 @@ DisabledUsers::getReason($user_id);  // "Spam"
 DisabledUsers::enable($user_id);
 ```
 
-| Hook                                  | When                                                                       |
-|---------------------------------------|----------------------------------------------------------------------------|
-| `wp_disable_users_disabled` (action)  | After an account is disabled. Gets the user ID and the reason.             |
-| `wp_disable_users_enabled` (action)   | After an account is enabled again. Gets the user ID.                       |
-| `wp_disable_users_message` (filter)   | What somebody sees when they log in to a disabled account. Can have HTML.  |
+| Hook                                    | When                                                                                           |
+|-----------------------------------------|------------------------------------------------------------------------------------------------|
+| `wp_disable_users_disabled` (action)    | After an account is disabled. Gets the user ID and the reason.                                 |
+| `wp_disable_users_enabled` (action)     | After an account is enabled again. Gets the user ID.                                           |
+| `wp_disable_users_can_disable` (filter) | Whether an account can be disabled. Gets `true` and the user ID; return `false` to protect it. |
+| `wp_disable_users_message` (filter)     | What somebody sees when they log in to a disabled account. Can have HTML.                      |
 
 Only someone with the right password sees that message, so it doesn't tell strangers which accounts exist.
 

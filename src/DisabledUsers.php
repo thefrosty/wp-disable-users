@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace TheFrosty\WpDisableUsers;
 
 use WP_Session_Tokens;
+use function apply_filters;
 use function delete_user_meta;
 use function do_action;
 use function get_current_user_id;
@@ -24,6 +25,9 @@ final class DisabledUsers
 
     public const string ACTION_DISABLED = 'wp_disable_users_disabled';
     public const string ACTION_ENABLED = 'wp_disable_users_enabled';
+
+    /** Filter: whether an account can be disabled. */
+    public const string FILTER_CAN_DISABLE = 'wp_disable_users_can_disable';
 
     /** User meta: when the account was disabled, as a Unix timestamp. Not there for the Disable Users plugin's. */
     public const string META_DATE = 'wp_disable_users_date';
@@ -47,13 +51,22 @@ final class DisabledUsers
     }
 
     /**
-     * Whether an account can be disabled: it exists, and it isn't your own.
+     * Whether an account can be disabled: it exists, it isn't your own, and no other code protects it.
      * @param int $user_id
      * @return bool
      */
     public static function canDisable(int $user_id): bool
     {
-        return $user_id !== get_current_user_id() && get_userdata($user_id) !== false;
+        if ($user_id === get_current_user_id() || get_userdata($user_id) === false) {
+            return false;
+        }
+
+        /**
+         * Filters whether an account can be disabled. Return false for accounts that always have to work.
+         * @param bool $can_disable
+         * @param int $user_id
+         */
+        return (bool)apply_filters(self::FILTER_CAN_DISABLE, true, $user_id);
     }
 
     /**
