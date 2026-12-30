@@ -23,12 +23,12 @@ use function get_current_screen;
 use function get_option;
 use function is_numeric;
 use function number_format_i18n;
-use function remove_query_arg;
 use function sprintf;
 use function TheFrosty\WpUtilities\getRequest;
 use function trim;
 use function wp_admin_notice;
 use function wp_date;
+use function wp_nonce_field;
 
 /**
  * Class UsersTable
@@ -41,6 +41,8 @@ final class UsersTable extends AbstractHookProvider
     public const string ACTION_DISABLE = 'wp_disable_users_disable';
     public const string ACTION_ENABLE = 'wp_disable_users_enable';
     public const string COLUMN = 'wp_disable_users';
+    public const string FIELD_NONCE = 'wp_disable_users_bulk_nonce';
+    public const string NONCE_ACTION = 'wp-disable-users-bulk';
 
     /** Query args: how many accounts an action changed, and the view with only the disabled ones. */
     public const string QUERY_CHANGED = 'wp_disable_users_changed';
@@ -80,6 +82,7 @@ final class UsersTable extends AbstractHookProvider
         $this->addFilter('handle_bulk_actions-users', [$this, 'handleBulkAction'], 10, 3);
         $this->addFilter('manage_users_columns', [$this, 'addColumn']);
         $this->addFilter('manage_users_custom_column', [$this, 'getColumn'], 10, 3);
+        $this->addAction('restrict_manage_users', [$this, 'addNonce']);
         $this->addFilter('users_list_table_query_args', [$this, 'filterQuery']);
         $this->addFilter('views_users', [$this, 'addView']);
     }
@@ -152,13 +155,25 @@ final class UsersTable extends AbstractHookProvider
     }
 
     /**
+     * Add our nonce to the form. The Users page removes WordPress' own from the address before it runs a bulk action
+     * that isn't one of WordPress'.
+     * @param string $which "top" or "bottom": the form has the actions twice.
+     */
+    protected function addNonce(string $which): void
+    {
+        if ($which === 'top' && current_user_can('edit_users')) {
+            wp_nonce_field(self::NONCE_ACTION, self::FIELD_NONCE, false);
+        }
+    }
+
+    /**
      * Disable or enable the selected accounts.
-     * @param string $location Where WordPress goes after.
+     * @param mixed $location Where WordPress goes after. False when the browser doesn't say where it came from.
      * @param string $action
      * @param array<int, int|string> $user_ids
-     * @return string
+     * @return mixed
      */
-    protected function handleBulkAction(string $location, string $action, array $user_ids): string
+    protected function handleBulkAction(mixed $location, string $action, array $user_ids): mixed
     {
         $change = match ($action) {
             self::ACTION_DISABLE => DisabledUsers::disable(...),
@@ -169,14 +184,13 @@ final class UsersTable extends AbstractHookProvider
             return $location;
         }
 
-        // WordPress only does this for its own actions.
-        check_admin_referer('bulk-users');
+        check_admin_referer(self::NONCE_ACTION, self::FIELD_NONCE);
         $changed = array_filter(
             array_map('intval', $user_ids),
             static fn(int $user_id): bool => current_user_can('edit_user', $user_id) && $change($user_id)
         );
 
-        return add_query_arg(self::QUERY_CHANGED, count($changed), remove_query_arg(self::QUERY_CHANGED, $location));
+        return add_query_arg(self::QUERY_CHANGED, count($changed), $location ?: admin_url('users.php'));
     }
 
     /**
