@@ -4,7 +4,7 @@
  * Description: Disable accounts without deleting them: no logins, sessions, application passwords or password resets.
  * Author: Austin Passy
  * Author URI: https://austin.passy.co/
- * Version: 1.1.0
+ * Version: 1.0.0
  * Requires at least: 7.0
  * Tested up to: 7.2.0
  * Requires PHP: 8.4
